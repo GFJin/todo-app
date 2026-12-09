@@ -17,10 +17,13 @@ export type Medication = {
   name: string
   unit: typeof units[number]
   dosePerIntake: number
+  groupId?: string
   lowStockDays: number
   archived: boolean
   createdAt: number
 }
+
+export type MedicationGroup = { id: string; name: string; createdAt: number }
 
 export type StockEvent = {
   id: string
@@ -36,6 +39,7 @@ export type StockEvent = {
 export const db = new Dexie('haru-manager') as Dexie & {
   todos: EntityTable<Todo, 'id'>
   medications: EntityTable<Medication, 'id'>
+  groups: EntityTable<MedicationGroup, "id">
   stockEvents: EntityTable<StockEvent, 'id'>
 }
 
@@ -43,4 +47,9 @@ db.version(1).stores({
   todos: 'id, createdAt',
   medications: 'id, createdAt',
   stockEvents: 'id, medicationId, &intakeKey',
+})
+
+db.version(2).stores({
+  medications: 'id, createdAt, groupId',
+  groups: 'id, createdAt',
 })

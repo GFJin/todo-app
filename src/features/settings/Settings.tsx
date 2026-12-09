@@ -36,7 +36,7 @@ export default function Settings() {
     setMessage('')
     try {
       const backup = parseBackup(await file.text())
-      if (!window.confirm(`현재 데이터를 백업 파일의 할 일 ${backup.todos.length}개, 약 ${backup.medications.length}개, 이력 ${backup.stockEvents.length}건으로 덮어쓸까요?`)) return
+      if (!window.confirm(`현재 데이터를 백업 파일의 할 일 ${backup.todos.length}개, 약 ${backup.medications.length}개, 복용 묶음 ${backup.groups.length}개, 이력 ${backup.stockEvents.length}건으로 덮어쓸까요?`)) return
       await restoreBackup(backup)
       setMessage('백업 데이터를 가져왔습니다.')
     } catch {

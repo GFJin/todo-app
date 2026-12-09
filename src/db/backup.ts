@@ -1,6 +1,6 @@
-import { db, units, type Medication, type StockEvent, type Todo } from '.'
+import { db, units, type Medication, type MedicationGroup, type StockEvent, type Todo } from '.'
 
-type Backup = { version: 1; todos: Todo[]; medications: Medication[]; stockEvents: StockEvent[] }
+type Backup = { version: 2; groups: MedicationGroup[]; todos: Todo[]; medications: Medication[]; stockEvents: StockEvent[] }
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -23,7 +23,11 @@ function todo(value: unknown): value is Todo {
 function medication(value: unknown): value is Medication {
   return object(value) && text(value.id) && text(value.name) && units.some(unit => unit === value.unit)
     && number(value.dosePerIntake) && value.dosePerIntake > 0 && integer(value.lowStockDays)
-    && typeof value.archived === 'boolean' && integer(value.createdAt)
+    && optional(value.groupId, text) && typeof value.archived === 'boolean' && integer(value.createdAt)
+}
+
+function group(value: unknown): value is MedicationGroup {
+  return object(value) && text(value.id) && text(value.name) && integer(value.createdAt)
 }
 
 function stockEvent(value: unknown): value is StockEvent {
@@ -36,12 +40,18 @@ function stockEvent(value: unknown): value is StockEvent {
 export function parseBackup(json: string): Backup {
   const data: unknown = JSON.parse(json)
   const invalid = () => new Error('백업 파일의 형식이 올바르지 않습니다.')
-  if (!object(data) || data.version !== 1
+  if (!object(data) || (data.version !== 1 && data.version !== 2)
     || !Array.isArray(data.todos) || !data.todos.every(todo)
     || !Array.isArray(data.medications) || !data.medications.every(medication)
     || !Array.isArray(data.stockEvents) || !data.stockEvents.every(stockEvent)) throw invalid()
 
-  for (const entries of [data.todos, data.medications, data.stockEvents]) {
+  const groups: unknown = data.version === 1 ? [] : data.groups
+  if (!Array.isArray(groups) || !groups.every(group)) throw invalid()
+
+  const groupIds = new Set(groups.map(entry => entry.id))
+  if (data.medications.some(entry => entry.groupId !== undefined && !groupIds.has(entry.groupId))) throw invalid()
+
+  for (const entries of [data.todos, data.medications, data.stockEvents, groups]) {
     if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw invalid()
   }
 
@@ -54,12 +64,13 @@ export function parseBackup(json: string): Backup {
     if (intakeKeys.has(key)) throw invalid()
     intakeKeys.add(key)
   }
-  return { version: 1, todos: data.todos, medications: data.medications, stockEvents: data.stockEvents }
+  return { version: 2, groups, todos: data.todos, medications: data.medications, stockEvents: data.stockEvents }
 }
 
 export async function exportBackup(): Promise<Backup> {
-  return db.transaction('r', db.todos, db.medications, db.stockEvents, async () => ({
-    version: 1,
+  return db.transaction('r', db.todos, db.medications, db.stockEvents, db.groups, async () => ({
+    version: 2,
+    groups: await db.groups.toArray(),
     todos: await db.todos.toArray(),
     medications: await db.medications.toArray(),
     stockEvents: (await db.stockEvents.toArray()).map(({ intakeKey: _key, ...event }) => event),
@@ -67,7 +78,9 @@ export async function exportBackup(): Promise<Backup> {
 }
 
 export async function restoreBackup(backup: Backup) {
-  await db.transaction('rw', db.todos, db.medications, db.stockEvents, async () => {
+  await db.transaction('rw', db.todos, db.medications, db.stockEvents, db.groups, async () => {
+    await db.groups.clear()
+    await db.groups.bulkAdd(backup.groups)
     await db.todos.clear()
     await db.medications.clear()
     await db.stockEvents.clear()

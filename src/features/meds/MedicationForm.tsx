@@ -1,13 +1,14 @@
 import type { FormEvent } from 'react'
-import { db, units, type Medication } from '../../db'
-import { addMedication } from '../../db/medications'
+import { units, type Medication, type MedicationGroup } from '../../db'
+import { addMedication, updateMedication } from '../../db/medications'
 
 function clearValidity(event: FormEvent<HTMLInputElement>) {
   event.currentTarget.setCustomValidity("")
 }
 
-export default function MedicationForm({ medication, onClose, run }: {
+export default function MedicationForm({ medication, groups, onClose, run }: {
   medication?: Medication
+  groups: MedicationGroup[]
   onClose: () => void
   run: (action: () => Promise<unknown>) => void
 }) {
@@ -17,6 +18,7 @@ export default function MedicationForm({ medication, onClose, run }: {
     const name = String(data.get('name')).trim()
     const fields = {
       name,
+      groupId: String(data.get("groupId")) || undefined,
       unit: data.get("unit") as Medication["unit"],
       dosePerIntake: Number(data.get("dose")),
       lowStockDays: Number(data.get("low")),
@@ -28,7 +30,7 @@ export default function MedicationForm({ medication, onClose, run }: {
       return
     }
     run(async () => {
-      if (medication) await db.medications.update(medication.id, fields)
+      if (medication) await updateMedication(medication.id, fields)
       else await addMedication(fields, Number(data.get('initial')))
       onClose()
     })
@@ -39,6 +41,10 @@ export default function MedicationForm({ medication, onClose, run }: {
     <label>약 이름<input name="name" onInput={clearValidity} required defaultValue={medication?.name} /></label>
     <label>단위<select name="unit" defaultValue={medication?.unit ?? '정'}>
       {units.map(unit => <option key={unit}>{unit}</option>)}
+    </select></label>
+    <label>묶음<select name="groupId" defaultValue={medication?.groupId ?? ""}>
+      <option value="">없음</option>
+      {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
     </select></label>
     <label>1회 복용량<input name="dose" onInput={clearValidity} type="number" min="0" step="any" required defaultValue={medication?.dosePerIntake ?? 1} /></label>
     {!medication && <label>초기 수량<input name="initial" type="number" min="0" step="any" required /></label>}
