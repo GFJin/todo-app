@@ -20,6 +20,7 @@ export default function Medications({ today }: { today: string }) {
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const date = selectedDate && selectedDate < today ? selectedDate : today
+  const dateLabel = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(new Date(date + 'T12:00:00'))
   const selected = data?.medications.find(medication => medication.id === selectedId)
 
   async function run(action: () => Promise<unknown>) {
@@ -49,7 +50,8 @@ export default function Medications({ today }: { today: string }) {
       <p className="stock">남은 {formatAmount(stock)}{medication.unit}</p>
       <p className="muted">약 {status.days}일분{status.depletionDate && ` · ${shortDate(status.depletionDate)} 소진 예상`}</p>
       {!medication.archived && <button aria-pressed={checked} onClick={() => void run(() => setIntake(medication.id, date, !checked))}>
-        {checked ? '✓ 복용 완료' : date === today ? '□ 오늘 복용' : '□ 이 날짜에 복용'}
+        {checked ? '✓' : '□'} {detail ? (date === today ? '오늘' : dateLabel) + ' ' : ''}
+        {checked ? '복용 완료' : detail ? '복용' : date === today ? '오늘 복용' : '이 날짜에 복용'}
       </button>}
     </article>
   }
@@ -114,7 +116,7 @@ export default function Medications({ today }: { today: string }) {
       <div className="date-controls">
         <button aria-label="이전 날짜" onClick={() => setSelectedDate(shiftDate(date, -1))}>‹</button>
         <button className="date-label" aria-label={date === today ? undefined : '오늘로 이동'} onClick={() => setSelectedDate(undefined)}>
-          {new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(new Date(date + 'T12:00:00'))}
+          {dateLabel}
           {date === today && ' (오늘)'}
         </button>
         <button aria-label="다음 날짜" disabled={date >= today} onClick={() => setSelectedDate(shiftDate(date, 1))}>›</button>
