@@ -47,7 +47,7 @@ export default function Medications({ today }: { today: string }) {
         {medication.archived && <span className="badge">보관 중</span>}
       </div>
       <p className="stock">남은 {formatAmount(stock)}{medication.unit}</p>
-      <p className="muted">약 {status.days}일분 · {shortDate(status.depletionDate)} 소진 예상</p>
+      <p className="muted">약 {status.days}일분{status.depletionDate && ` · ${shortDate(status.depletionDate)} 소진 예상`}</p>
       {!medication.archived && <button aria-pressed={checked} onClick={() => void run(() => setIntake(medication.id, date, !checked))}>
         {checked ? '✓ 복용 완료' : date === today ? '□ 오늘 복용' : '□ 이 날짜에 복용'}
       </button>}

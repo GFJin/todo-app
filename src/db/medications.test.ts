@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { db } from '.'
 import { addMedication, deleteMedication, recordStock, setIntake } from './medications'
 import { localDate, shiftDate } from '../domain/dates'
@@ -7,7 +7,6 @@ import { computeStock } from '../domain/stock'
 
 afterEach(async () => {
   await db.delete()
-  vi.useRealTimers()
 })
 
 test('복용·해제·재체크, 동시 중복 방지, 소급 복용과 미래 날짜 제한', async () => {

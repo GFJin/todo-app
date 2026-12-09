@@ -29,3 +29,9 @@ test('0정에서 차감한 기록은 음수 재고가 되고 경고를 표시한
   expect(stock).toBe(-1)
   expect(stockStatus(stock, 1, 7, '2026-12-09', true)).toMatchObject({ days: 0, needsCheck: true })
 })
+
+test('ml 단위 소수 수량과 복용 가능 일수를 정확히 계산한다', () => {
+  const stock = computeStock([{ type: 'set', amount: 0.4, createdAt: 1 }, { type: 'intake', amount: 0.1, createdAt: 2 }])
+  expect(stock).toBe(0.3)
+  expect(stockStatus(stock, 0.1, 7, '2026-12-09', false).days).toBe(3)
+})
