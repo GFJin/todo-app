@@ -10,21 +10,22 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "react": "latest",
-    "react-dom": "latest",
     "dexie": "latest",
-    "dexie-react-hooks": "latest"
+    "dexie-react-hooks": "latest",
+    "react": "latest",
+    "react-dom": "latest"
   },
   "devDependencies": {
-    "vite": "latest",
-    "typescript": "latest",
-    "@vitejs/plugin-react": "latest",
     "@tailwindcss/vite": "latest",
-    "tailwindcss": "latest",
-    "vite-plugin-pwa": "latest",
-    "vitest": "latest",
+    "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@types/node": "latest"
+    "@vitejs/plugin-react": "latest",
+    "fake-indexeddb": "^6.2.9",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "latest",
+    "vite-plugin-pwa": "latest",
+    "vitest": "latest"
   }
 }

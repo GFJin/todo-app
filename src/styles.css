@@ -27,3 +27,12 @@ input[type="checkbox"] { width: 1.25rem; accent-color: #164e43; flex: none; }
 .wrap { overflow-wrap: anywhere; white-space: pre-wrap; }
 :focus-visible { outline: 2px solid #1a7363; outline-offset: 2px; }
 
+
+h2, .stock { font-size: 1.2rem; font-weight: 750; }
+.card-title { display: flex; align-items: center; justify-content: space-between; text-align: left; font-size: 1.15rem; }
+.date-controls { display: grid; grid-template-columns: 44px 1fr 44px; gap: .5rem; }
+.date-label { background: transparent; }
+.badge { background: #ffedca; border-radius: .375rem; padding: .15rem .5rem; font-size: .85rem; }
+.history li { padding: .625rem 0; border-top: 1px solid #d7e1db; }
+.history time { color: #526660; margin-right: .375rem; }
+
