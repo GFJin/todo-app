@@ -75,3 +75,16 @@ test('묶음 체크 중 한 약 기록이 실패하면 앞선 약의 기록도 �
     uuid.mockRestore()
   }
 })
+
+
+test('기록 달력에서 소급 체크와 해제는 그날 등록된 약에만 적용한다', async () => {
+  const { group, medications: [a, b, c], stock } = await setup()
+  const yesterday = shiftDate(localDate(), -1)
+  await db.medications.update(a.id, { createdAt: new Date(yesterday + 'T12:00:00').getTime() })
+  await setGroupIntake(group.id, yesterday, true, { registeredByDate: true })
+  expect(await stock()).toEqual([36, 5, 28])
+  await setIntake(b.id, yesterday, true)
+  await db.medications.update(c.id, { archived: true })
+  await setGroupIntake(group.id, yesterday, false, { registeredByDate: true })
+  expect(await stock()).toEqual([40, 4, 28])
+})

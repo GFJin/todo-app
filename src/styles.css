@@ -38,3 +38,12 @@ h2, .stock { font-size: 1.2rem; font-weight: 750; }
 
 
 .group-medication { display: grid; width: 100%; gap: .25rem; text-align: left; }
+
+.history-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.calendar-month { align-self: center; text-align: center; font-weight: 700; }
+.intake-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.intake-calendar button { display: grid; justify-items: center; align-content: center; padding: 0; font-size: .875rem; }
+.intake-calendar button[data-status="missed"] { color: #962d24; background: #f9e8e5; }
+.intake-calendar button[data-status="partial"] { color: #714604; background: #ffedca; }
+.intake-calendar button.outside-range { color: #526660; background: #f5f7f4; opacity: .55; }
+.calendar-panel { padding-inline: .1875rem; }

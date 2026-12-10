@@ -56,10 +56,11 @@ export async function setIntake(medicationId: string, date: string, taken: boole
   })
 }
 
-export async function setGroupIntake(groupId: string, date: string, taken: boolean) {
+export async function setGroupIntake(groupId: string, date: string, taken: boolean, options: { registeredByDate?: boolean } = {}) {
   await db.transaction('rw', db.medications, db.stockEvents, async () => {
     if (date > localDate()) return
-    const members = await db.medications.where({ groupId }).filter(medication => !medication.archived).toArray()
+    const members = await db.medications.where({ groupId }).filter(medication => !medication.archived
+      && (!options.registeredByDate || localDate(new Date(medication.createdAt)) <= date)).toArray()
     for (const medication of members) await writeIntake(medication, date, taken)
   })
 }

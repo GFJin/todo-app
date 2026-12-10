@@ -1,6 +1,6 @@
 export function localDate(date = new Date()) {
   const pad = (number: number) => String(number).padStart(2, '0')
-  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-')
+  return [String(date.getFullYear()).padStart(4, "0"), pad(date.getMonth() + 1), pad(date.getDate())].join('-')
 }
 
 export function shiftDate(value: string, days: number) {

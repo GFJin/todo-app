@@ -6,6 +6,7 @@ import { shiftDate, shortDate } from '../../domain/dates'
 import { computeStock, stockStatus } from '../../domain/stock'
 import { deleteGroup } from "../../db/groups"
 import GroupForm from "./GroupForm"
+import IntakeHistory from "./IntakeHistory"
 import MedicationForm from './MedicationForm'
 
 const eventLabels = { intake: '복용 −', refill: '약 받음 +', set: '수량 수정 =' }
@@ -22,6 +23,7 @@ export default function Medications({ today }: { today: string }) {
   const [showArchived, setShowArchived] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editingGroup, setEditingGroup] = useState<MedicationGroup | null>()
+  const [history, setHistory] = useState<{ id: string; group: boolean }>()
   const [error, setError] = useState('')
   const date = selectedDate && selectedDate < today ? selectedDate : today
   const dateLabel = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' }).format(new Date(date + 'T12:00:00'))
@@ -34,6 +36,11 @@ export default function Medications({ today }: { today: string }) {
     } catch {
       setError("변경 사항을 저장하지 못했습니다. 다시 시도해 주세요.")
     }
+  }
+
+  function openHistory(id: string, group = false) {
+    setHistory({ id, group })
+    window.scrollTo({ top: 0 })
   }
 
   function openMedication(id: string) {
@@ -73,6 +80,7 @@ export default function Medications({ today }: { today: string }) {
         {checked ? '✓' : '□'} {detail ? (date === today ? '오늘' : dateLabel) + ' ' : ''}
         {checked ? '복용 완료' : detail ? '복용' : date === today ? '오늘 복용' : '이 날짜에 복용'}
       </button>}
+      <button onClick={() => openHistory(medication.id)}>복용 기록</button>
     </article>
   }
 
@@ -101,6 +109,7 @@ export default function Medications({ today }: { today: string }) {
         })}
       </ul>
       <div className="actions">
+        <button onClick={() => openHistory(group.id, true)}>복용 기록</button>
         <button onClick={() => {
           setEditingGroup(group)
           window.scrollTo({ top: 0 })
@@ -129,12 +138,25 @@ export default function Medications({ today }: { today: string }) {
   }
 
   const groups = data?.groups ?? []
+  const historyItem = history?.group ? groups.find(group => group.id === history.id)
+    : data?.medications.find(medication => medication.id === history?.id)
+  const historyMembers = data?.medications.filter(medication =>
+    history?.group ? medication.groupId === history.id : medication.id === history?.id) ?? []
   const visible = data?.medications.filter(medication => showArchived === medication.archived)
   const standalone = visible?.filter(medication => showArchived || !medication.groupId)
 
   return <div className="stack">
     {error && <p role="alert" className="warning">{error}</p>}
-    {editingGroup !== undefined ? <GroupForm group={editingGroup ?? undefined}
+    {history && historyItem ? <IntakeHistory key={`${history.group}:${history.id}`}
+      name={historyItem.name} id={history.id} group={history.group} members={historyMembers} events={data?.events ?? []} today={today}
+      onClose={() => {
+        setHistory(undefined)
+        window.scrollTo({ top: 0 })
+      }}
+      onToggle={(date, taken) => run(() => history.group
+        ? setGroupIntake(history.id, date, taken, { registeredByDate: true })
+        : setIntake(history.id, date, taken))} />
+      : editingGroup !== undefined ? <GroupForm group={editingGroup ?? undefined}
       groups={groups} medications={data?.medications ?? []} onClose={() => setEditingGroup(undefined)} run={run} />
       : editing ? <MedicationForm medication={selected} groups={groups} onClose={() => setEditing(false)} run={run} /> : selected ? <>
       <button className="justify-self-start" onClick={() => setSelectedId(undefined)}>‹ 약 목록</button>
