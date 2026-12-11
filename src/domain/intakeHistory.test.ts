@@ -30,7 +30,7 @@ test('그날 등록된 활성 약만 묶음에 포함하고 일부 복용은 별
   expect(defaultHistoryStart(members, day(10))).toBe(day(1))
   for (const n of [1, 2, 3, 4]) expect(history(day(n))).toEqual({ status: 'taken', eligible: 1 })
   expect(history(day(5))).toEqual({ status: 'partial', eligible: 2 })
-  expect(history('2026-11-30')).toEqual({ status: 'missed', eligible: 0 })
+  expect(history('2026-11-30')).toEqual({ status: 'missed', eligible: 2 })
   expect(summarizeIntake(day(1), day(5), day(5), date => history(date).status)).toMatchObject({
     total: 5, taken: 4, partial: 1, missed: [],
   })
@@ -41,4 +41,13 @@ test('로컬 달력의 윤년과 월 경계를 계산한다', () => {
   expect(month.weekday).toBe(2)
   expect(month.days).toHaveLength(29)
   expect(month.days.at(-1)).toBe('2028-02-29')
+})
+
+test('모든 구성 약보다 이른 12/05~12/10은 보관 안 된 약 전체로 체크 상태를 판정한다', () => {
+  const members = [member('A', 11), member('B', 11), member('보관', 11, true)]
+  for (const n of [5, 6, 7, 8, 9, 10]) {
+    expect(createIntakeHistory(members, [], true)(day(n))).toEqual({ status: 'missed', eligible: 2 })
+    expect(createIntakeHistory(members, [intake('A', n)], true)(day(n))).toEqual({ status: 'partial', eligible: 2 })
+    expect(createIntakeHistory(members, [intake('A', n), intake('B', n)], true)(day(n))).toEqual({ status: 'taken', eligible: 2 })
+  }
 })

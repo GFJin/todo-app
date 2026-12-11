@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Medication, type MedicationGroup, type StockEvent } from '../../db'
 import { deleteMedication, recordStock, setGroupIntake, setIntake } from '../../db/medications'
 import { shiftDate, shortDate } from '../../domain/dates'
-import { computeStock, stockStatus } from '../../domain/stock'
+import { affectsStock, computeStock, latestStockSet, stockStatus } from '../../domain/stock'
 import { deleteGroup } from "../../db/groups"
 import GroupForm from "./GroupForm"
 import IntakeHistory from "./IntakeHistory"
@@ -121,6 +121,19 @@ export default function Medications({ today }: { today: string }) {
     </article>
   }
 
+  function stockHistory(events: StockEvent[]) {
+    const latestSet = latestStockSet(events)
+    return events.sort((a, b) => b.createdAt - a.createdAt).map(event => {
+      const alreadyCounted = event.type === 'intake' && !affectsStock(event, latestSet)
+      return <li key={event.id}>
+        <time dateTime={event.date}>{shortDate(event.date)}</time>{" "}
+        {alreadyCounted
+          ? <span className="muted">복용 {formatAmount(event.amount)} (재고에 이미 반영)</span>
+          : <>{eventLabels[event.type]}{formatAmount(event.amount)}</>}
+      </li>
+    })
+  }
+
   function stockForm(event: FormEvent<HTMLFormElement>, medication: Medication, type: 'set' | 'refill') {
     event.preventDefault()
     const form = event.currentTarget
@@ -188,9 +201,7 @@ export default function Medications({ today }: { today: string }) {
       </div>
       <section className="panel stack">
         <h2>수량 이력</h2>
-        <ul className="history">{eventsFor(selected.id).sort((a, b) => b.createdAt - a.createdAt).map(event =>
-          <li key={event.id}><time dateTime={event.date}>{shortDate(event.date)}</time> {eventLabels[event.type]}{formatAmount(event.amount)}</li>
-        )}</ul>
+        <ul className="history">{stockHistory(eventsFor(selected.id))}</ul>
       </section>
     </> : <>
       <div className="date-controls">

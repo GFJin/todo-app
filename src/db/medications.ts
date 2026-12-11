@@ -1,4 +1,5 @@
 import { db, type Medication, type StockEvent } from '.'
+import { groupMembersForDate } from "../domain/intakeHistory"
 import { localDate } from '../domain/dates'
 
 type Fields = Pick<Medication, 'name' | 'unit' | 'dosePerIntake' | 'lowStockDays' | 'groupId'>
@@ -59,9 +60,10 @@ export async function setIntake(medicationId: string, date: string, taken: boole
 export async function setGroupIntake(groupId: string, date: string, taken: boolean, options: { registeredByDate?: boolean } = {}) {
   await db.transaction('rw', db.medications, db.stockEvents, async () => {
     if (date > localDate()) return
-    const members = await db.medications.where({ groupId }).filter(medication => !medication.archived
-      && (!options.registeredByDate || localDate(new Date(medication.createdAt)) <= date)).toArray()
-    for (const medication of members) await writeIntake(medication, date, taken)
+    const members = await db.medications.where({ groupId }).filter(medication => !medication.archived).toArray()
+    const registrations = members.map(medication => ({ medication, date: localDate(new Date(medication.createdAt)) }))
+    const eligible = options.registeredByDate ? groupMembersForDate(registrations, date) : registrations
+    for (const { medication } of eligible) await writeIntake(medication, date, taken)
   })
 }
 

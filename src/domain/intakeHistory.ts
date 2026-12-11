@@ -12,6 +12,11 @@ export function defaultHistoryStart(members: readonly Member[], today: string) {
   }, today)
 }
 
+export function groupMembersForDate<T extends { date: string }>(activeMembers: readonly T[], date: string) {
+  const registered = activeMembers.filter(member => member.date <= date)
+  return registered.length ? registered : activeMembers
+}
+
 export function createIntakeHistory(members: readonly Member[], events: readonly Intake[], group: boolean) {
   const registrations = members.filter(member => !group || !member.archived)
     .map(member => ({ id: member.id, date: localDate(new Date(member.createdAt)) }))
@@ -24,13 +29,10 @@ export function createIntakeHistory(members: readonly Member[], events: readonly
   }
 
   return (date: string) => {
-    let eligible = 0
-    let checked = 0
-    for (const member of registrations) {
-      if (group && member.date > date) continue
-      eligible++
-      if (intakes.get(date)?.has(member.id)) checked++
-    }
+    const membersForDate = group ? groupMembersForDate(registrations, date) : registrations
+    const eligible = membersForDate.length
+    const checkedIds = intakes.get(date)
+    const checked = membersForDate.filter(member => checkedIds?.has(member.id)).length
     const status: IntakeStatus = checked === 0 ? 'missed' : checked === eligible ? 'taken' : 'partial'
     return { status, eligible }
   }

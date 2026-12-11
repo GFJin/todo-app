@@ -1,7 +1,7 @@
 import type { StockEvent } from '../db'
 import { shiftDate } from './dates'
 
-type StockEntry = Pick<StockEvent, 'type' | 'amount' | 'createdAt'>
+type StockEntry = Pick<StockEvent, 'type' | 'amount' | 'createdAt' | 'date'>
 
 // Count decimal quantities such as 0.1 ml without accumulating binary rounding errors.
 function decimalParts(value: number) {
@@ -10,13 +10,25 @@ function decimalParts(value: number) {
   return { coefficient: BigInt(whole + fraction), scale: fraction.length - Number(exponent) }
 }
 
-export function computeStock(events: readonly StockEntry[]) {
+export function latestStockSet(events: readonly StockEntry[]) {
   let latestSet: StockEntry | undefined
   for (const event of events) {
     if (event.type === 'set' && (!latestSet || event.createdAt >= latestSet.createdAt)) latestSet = event
   }
 
-  const changes = events.filter(event => event.type !== 'set' && (!latestSet || event.createdAt > latestSet.createdAt))
+  return latestSet
+}
+
+export function affectsStock(event: StockEntry, latestSet?: StockEntry) {
+  if (event.type === 'set') return false
+  if (!latestSet) return true
+  if (event.type === 'refill') return event.createdAt > latestSet.createdAt
+  return event.date > latestSet.date || (event.date === latestSet.date && event.createdAt > latestSet.createdAt)
+}
+
+export function computeStock(events: readonly StockEntry[]) {
+  const latestSet = latestStockSet(events)
+  const changes = events.filter(event => affectsStock(event, latestSet))
   const amounts = [latestSet?.amount ?? 0, ...changes.map(event => event.type === 'refill' ? event.amount : -event.amount)]
   const parts = amounts.map(decimalParts)
   const scale = parts.reduce((max, part) => Math.max(max, part.scale), 0)
